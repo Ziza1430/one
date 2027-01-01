@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pirate Reborn - Web Edition</title>
+  <script src="assets-manifest.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; background: #070d19; color: #f8fafc;
+      font-family: "Segoe UI", "Noto Sans Thai", Tahoma, sans-serif;
+      overflow: hidden;
+    }
+    #app {
+      position: relative; width: 100%; height: 100%; margin: 0 auto;
+      background: radial-gradient(circle at 50% 25%, #173663 0%, #091326 65%, #040812 100%);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    /* TOP BAR */
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; background: linear-gradient(180deg, rgba(10,18,36,0.96), rgba(10,18,36,0.8));
+      border-bottom: 1.5px solid rgba(255,204,64,0.35); z-index: 20; gap: 8px;
+    }
+    .profile-box { display: flex; align-items: center; gap: 8px; }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 10px; border: 2px solid #f59e0b;
+      background: #1e293b; overflow: hidden; flex-shrink: 0;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .p-name { font-size: 13px; font-weight: 800; color: #fde68a; }
+    .p-sub { font-size: 11px; color: #93c5fd; }
+    .res-group { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .res-pill {
+      display: flex; align-items: center; gap: 4px; background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(255,255,255,0.18); border-radius: 999px;
+      padding: 3px 9px; font-size: 11px; font-weight: 800;
+    }
+    .res-add {
+      background: #22c55e; color: #052e16; border-radius: 50%; width: 15px; height: 15px;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; cursor: pointer;
+    }
+
+    /* MAIN VIEWPORT */
+    .main-stage { position: relative; flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 70px; }
+    .view-box { display: none; min-height: 100%; }
+    .view-box.active { display: block; }
+
+    /* LOBBY */
+    .lobby-scene {
+      position: relative; min-height: calc(100vh - 124px); display: flex; flex-direction: column;
+      justify-content: space-between; padding: 12px;
+      background:
+        radial-gradient(circle at 80% 18%, rgba(251,191,36,0.22), transparent 35%),
+        linear-gradient(180deg, #0ea5e9 0%, #0369a1 38%, #1e3a8a 62%, #451a03 63%, #290e02 100%);
+    }
+    .side-shortcuts { display: flex; justify-content: space-between; align-items: flex-start; z-index: 5; }
+    .shortcut-col { display: flex; flex-direction: column; gap: 8px; }
+    .sc-btn {
+      width: 56px; height: 56px; border-radius: 14px;
+      background: linear-gradient(180deg, rgba(30,41,59,0.92), rgba(15,23,42,0.96));
+      border: 1.5px solid rgba(251,191,36,0.6);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #fef3c7; font-size: 10px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+    }
+    .sc-btn .ico { font-size: 20px; margin-bottom: 2px; }
+    .deck-crew {
+      display: flex; justify-content: center; align-items: flex-end; gap: 12px;
+      margin: 14px 0 8px; min-height: 150px; z-index: 4;
+    }
+    .crew-figure { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+    .crew-figure img {
+      width: 86px; height: 86px; object-fit: cover; border-radius: 14px;
+      border: 2px solid #fbbf24; background: rgba(15,23,42,0.75);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.6);
+    }
+    .crew-figure.leader img { width: 106px; height: 106px; border-color: #f97316; }
+    .crew-tag {
+      margin-top: 4px; background: rgba(0,0,0,0.78); padding: 2px 8px; border-radius: 999px;
+      font-size: 10px; font-weight: 800; color: #fde68a; border: 1px solid rgba(251,191,36,0.4);
+    }
+    .rooms-panel {
+      background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(251,191,36,0.35);
+      border-radius: 16px; padding: 10px;
+    }
+    .rooms-title { font-size: 12px; font-weight: 800; color: #fbbf24; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .rooms-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .room-card {
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      border: 1px solid rgba(148,163,184,0.28); border-radius: 12px;
+      padding: 8px 6px; text-align: center; cursor: pointer;
+    }
+    .room-card .r-ico { font-size: 20px; }
+    .room-card .r-name { font-size: 11px; font-weight: 700; margin-top: 2px; color: #e2e8f0; }
+    .room-card .r-lv { font-size: 10px; color: #38bdf8; }
+
+    /* BUTTONS */
+    .btn {
+      background: linear-gradient(180deg, #f59e0b, #d97706); color: #fff;
+      border: none; border-radius: 10px; padding: 7px 12px; font-size: 12px; font-weight: 800;
+      cursor: pointer; box-shadow: 0 3px 0 #92400e;
+    }
+    .btn:active { transform: translateY(2px); }
+    .btn.blue { background: linear-gradient(180deg, #3b82f6, #1d4ed8); box-shadow: 0 3px 0 #1e3a8a; }
+    .btn.green { background: linear-gradient(180deg, #22c55e, #15803d); box-shadow: 0 3px 0 #14532d; }
+    .btn.gray { background: #334155; box-shadow: 0 3px 0 #1e293b; color: #cbd5e1; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* === EVOLUTION UI (MATCHING PLAY_OFFLINE SCREENSHOT) === */
+    .evo-shell {
+      position: relative;
+      min-height: calc(100vh - 124px);
+      padding: 12px 14px 18px;
+      background:
+        radial-gradient(circle at 18% 20%, rgba(186, 230, 253, 0.35), transparent 48%),
+        linear-gradient(135deg, #2b6cb0 0%, #3b82f6 48%, #1e40af 100%);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .evo-shell::before {
+      content: ""; position: absolute; inset: 0; opacity: 0.14; pointer-events: none;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(255,255,255,.35) 0px, rgba(255,255,255,.35) 1px, transparent 1px, transparent 36px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0px, rgba(255,255,255,.35) 1px, transparent 1px, transparent 36px);
+    }
+    .evo-topbar {
+      position: relative; z-index: 2;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .evo-title {
+      font-size: 16px; font-weight: 900; color: #fef08a;
+      text-shadow: -1.5px -1.5px 0 #10253f, 1.5px -1.5px 0 #10253f, -1.5px 1.5px 0 #10253f, 1.5px 1.5px 0 #10253f;
+    }
+    .evo-top-grid {
+      position: relative; z-index: 2;
+      display: grid;
+      grid-template-columns: 185px minmax(250px, 1fr) 185px 84px;
+      gap: 14px; align-items: center;
+    }
+    .evo-card-frame {
+      position: relative;
+      background: linear-gradient(180deg, #fff8e7, #e7d1a5);
+      border: 3px solid #6b4b2a; border-radius: 10px; padding: 6px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+    }
+    .evo-card-frame.next-card {
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(250,204,21,0.6), 0 6px 16px rgba(0,0,0,0.45);
+    }
+    .evo-card-inner {
+      position: relative; height: 196px; border-radius: 7px;
+      border: 4px solid #a855f7;
+      background: linear-gradient(160deg, #581c87, #7e22ce 50%, #3b0764);
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .evo-card-inner.tier-gold { border-color: #f59e0b; background: linear-gradient(160deg, #78350f, #d97706 55%, #451a03); }
+    .evo-card-inner.tier-red { border-color: #ef4444; background: linear-gradient(160deg, #7f1d1d, #dc2626 55%, #450a0a); }
+    .evo-card-inner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .evo-tier-badge {
+      position: absolute; top: -6px; left: -4px; z-index: 6;
+      font-family: 'Trebuchet MS', 'Impact', sans-serif;
+      font-size: 26px; font-weight: 900; font-style: italic; color: #fff;
+      -webkit-text-stroke: 2px #3b0764; paint-order: stroke fill;
+      text-shadow: 0 3px 6px rgba(0,0,0,0.65); line-height: 1;
+    }
+    .evo-lock-btn {
+      position: absolute; top: 6px; right: 6px; z-index: 6;
+      border: 1.5px solid #fff; border-radius: 6px;
+      background: rgba(15,23,42,0.78); color: #fff;
+      font-size: 12px; padding: 2px 6px; cursor: pointer;
+    }
+    .evo-stars {
+      position: absolute; left: 8px; right: 44px; bottom: 26px; z-index: 5;
+      color: #fde047; font-size: 13px; letter-spacing: 1px;
+      text-shadow: 0 1px 2px #000, -1px -1px 0 #78350f, 1px 1px 0 #78350f;
+    }
+    .evo-nameplate {
+      position: absolute; left: 6px; right: 42px; bottom: 5px; z-index: 5;
+      background: #fffdf5; border: 2px solid #451a03; border-radius: 4px;
+      padding: 2px 6px; text-align: center;
+      font-size: 12px; font-weight: 900; color: #1e160d;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .evo-emblem {
+      position: absolute; right: 4px; bottom: 4px; z-index: 6;
+      width: 34px; height: 34px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fef08a, #d97706);
+      border: 2.5px solid #581c87;
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .evo-stats-panel {
+      position: relative;
+      background: linear-gradient(180deg, #f7fbe2 0%, #e5f0d2 100%);
+      border: 3px solid #6b4b2a; border-radius: 8px;
+      padding: 34px 14px 12px; box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+    }
+    .evo-stats-ribbon {
+      position: absolute; top: -10px; left: -8px; right: -8px;
+      background: linear-gradient(90deg, #d97706 0%, #f59e0b 50%, #ea580c 100%);
+      border: 2px solid #7c2d12; color: #fff; text-align: center;
+      font-size: 14px; font-weight: 900; padding: 4px 12px; border-radius: 4px;
+      text-shadow: -1.3px -1.3px 0 #1b130a, 1.3px -1.3px 0 #1b130a, -1.3px 1.3px 0 #1b130a, 1.3px 1.3px 0 #1b130a;
+    }
+    .evo-stat-row {
+      display: grid; grid-template-columns: 26px 76px 1fr;
+      align-items: center; gap: 8px; margin-bottom: 7px;
+    }
+    .evo-stat-ico {
+      width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 12px;
+    }
+    .evo-stat-lbl {
+      font-size: 13px; font-weight: 900; color: #fff;
+      text-shadow: -1.2px -1.2px 0 #1b130a, 1.2px -1.2px 0 #1b130a, -1.2px 1.2px 0 #1b130a, 1.2px 1.2px 0 #1b130a;
+    }
+    .evo-stat-val {
+      font-family: 'Trebuchet MS', 'Arial Black', sans-serif;
+      font-size: 14px; font-weight: 900; font-style: italic; color: #fff; line-height: 1.1;
+      text-shadow: -1.3px -1.3px 0 #14171d, 1.3px -1.3px 0 #14171d, -1.3px 1.3px 0 #14171d, 1.3px 1.3px 0 #14171d;
+    }
+    .evo-stat-val .bonus { color: #bef264; }
+    .evo-bar-track {
+      height: 10px; background: #4b5563; border: 1.5px solid #1f2937;
+      display: flex; overflow: hidden;
+    }
+    .evo-side-btns { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .evo-sky-btn {
+      width: 72px; height: 72px; border-radius: 50%; border: 3px solid #fef3c7;
+      background: radial-gradient(circle at 35% 28%, #bae6fd, #0ea5e9 52%, #0369a1 92%);
+      color: #fff; font-weight: 900; font-size: 11px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45), inset 0 2px 5px rgba(255,255,255,0.75);
+      text-shadow: -1.2px -1.2px 0 #0c4a6e, 1.2px -1.2px 0 #0c4a6e, -1.2px 1.2px 0 #0c4a6e, 1.2px 1.2px 0 #0c4a6e;
+    }
+    .evo-sky-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .evo-sky-btn .ico { font-size: 22px; line-height: 1; }
+
+    .evo-cost-ribbon {
+      position: relative; z-index: 2;
+      background: linear-gradient(90deg, #ea580c 0%, #facc15 35%, #fef08a 60%, #f97316 100%);
+      border: 2px solid #9a3412; border-radius: 4px; padding: 5px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .evo-cost-left {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: 'Trebuchet MS', 'Arial Black', sans-serif;
+      font-size: 17px; font-weight: 900; font-style: italic; color: #fff;
+      -webkit-text-stroke: 1.6px #1b130a; paint-order: stroke fill;
+    }
+
+    /* MATERIAL SLOTS (DRAG & DROP TARGETS) */
+    .evo-mats-box {
+      position: relative; z-index: 2;
+      background: linear-gradient(180deg, #fffdf0 0%, #efe6c9 100%);
+      border: 2.5px solid #8c6a38; border-radius: 8px; padding: 10px 12px;
+      display: flex; align-items: center; gap: 12px; overflow-x: auto;
+    }
+    .evo-slot {
+      position: relative; width: 88px; height: 88px; flex-shrink: 0;
+      border-radius: 8px; border: 3px solid #a855f7;
+      background: linear-gradient(135deg, #cbd5e1, #94a3b8);
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.3); cursor: pointer;
+      transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+    }
+    .evo-slot.empty-pick {
+      border: 3px dashed #64748b;
+      background: linear-gradient(180deg, #e5e7eb, #cbd5e1);
+      color: #334155; font-size: 28px; font-weight: 900;
+    }
+    .evo-slot.drop-target {
+      border: 3px dashed #0284c7 !important;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.95) !important;
+      transform: scale(1.05);
+    }
+    .evo-slot.drop-hover {
+      border: 3px solid #16a34a !important;
+      box-shadow: 0 0 22px rgba(74, 222, 128, 1) !important;
+      transform: scale(1.1);
+    }
+    .evo-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .evo-slot-lbl {
+      position: absolute; left: 2px; right: 2px; bottom: 2px; text-align: center;
+      font-size: 11px; font-weight: 900; color: #fef08a;
+      text-shadow: -1.2px -1.2px 0 #14171d, 1.2px -1.2px 0 #14171d, -1.2px 1.2px 0 #14171d, 1.2px 1.2px 0 #14171d;
+    }
+    .evo-slot-remove {
+      position: absolute; top: 2px; right: 2px; z-index: 6;
+      width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #fff;
+      background: #dc2626; color: #fff; font-size: 11px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+
+    /* SCROLLABLE CHARACTER ROSTER BAR (LONG-PRESS TO DRAG) */
+    .evo-roster-bar {
+      position: relative; z-index: 2;
+      background: rgba(15, 23, 42, 0.62);
+      border: 1.5px solid rgba(255,255,255,0.28); border-radius: 10px; padding: 10px;
+    }
+    .evo-scroll-strip {
+      display: flex; flex-direction: row; gap: 10px;
+      overflow-x: auto; overflow-y: hidden; padding: 6px 4px 8px;
+      -webkit-overflow-scrolling: touch; touch-action: pan-x;
+    }
+    .evo-drag-card {
+      position: relative; flex: 0 0 98px; width: 98px;
+      border-radius: 10px; border: 2.5px solid #475569;
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      padding: 5px; text-align: center; color: #f8fafc; cursor: grab;
+      transition: transform 0.14s, border-color 0.14s;
+    }
+    .evo-drag-card.rarity-SSR { border-color: #f59e0b; }
+    .evo-drag-card.rarity-SR { border-color: #a855f7; }
+    .evo-drag-card.rarity-R { border-color: #38bdf8; }
+    .evo-drag-card.is-main { border-color: #facc15; box-shadow: 0 0 12px rgba(250, 204, 21, 0.8); }
+    .evo-drag-card.is-used { opacity: 0.45; border-color: #22c55e; background: #052e16; }
+    .evo-drag-card.is-locked { opacity: 0.55; }
+    .evo-drag-card.in-team::before {
+      content: "ทีม"; position: absolute; top: 4px; left: 4px; z-index: 4;
+      background: #22c55e; color: #052e16; font-size: 9px; font-weight: 900;
+      padding: 1px 5px; border-radius: 5px;
+    }
+    .evo-drag-card img { width: 100%; height: 78px; object-fit: cover; border-radius: 7px; display: block; pointer-events: none; }
+    .evo-drag-badge {
+      position: absolute; top: 4px; right: 4px; z-index: 4;
+      background: #16a34a; color: #fff; border: 1.5px solid #fff;
+      border-radius: 99px; padding: 0 5px; font-size: 10px; font-weight: 900;
+    }
+
+    /* DRAG GHOST */
+    #drag-ghost {
+      position: fixed; width: 76px; height: 76px; border-radius: 12px; pointer-events: none;
+      z-index: 9999; display: none; border: 3px solid #fde047; overflow: hidden;
+      box-shadow: 0 12px 26px rgba(0,0,0,0.8); transform: translate(-50%, -50%) rotate(-3deg);
+    }
+    #drag-ghost img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* OTHER VIEWS */
+    .pad-view { padding: 12px; }
+    .sec-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .sec-title { font-size: 16px; font-weight: 800; color: #fbbf24; }
+    .mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+    .mode-card {
+      background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px; padding: 12px; cursor: pointer;
+    }
+    .mode-card h4 { font-size: 13px; color: #fbbf24; margin-bottom: 4px; }
+    .mode-card p { font-size: 11px; color: #94a3b8; }
+    .gacha-banner {
+      background: linear-gradient(135deg, #311042, #1e1b4b, #0f172a);
+      border: 2px solid #f59e0b; border-radius: 16px; padding: 16px; text-align: center;
+    }
+    .gacha-results { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px; }
+
+    /* BOTTOM NAV */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
+      background: linear-gradient(180deg, #0f172a, #020617);
+      border-top: 1.5px solid rgba(251,191,36,0.4);
+      display: grid; grid-template-columns: repeat(6, 1fr); z-index: 30;
+    }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #94a3b8; font-size: 10px; font-weight: 800; cursor: pointer; gap: 2px;
+    }
+    .nav-item.active { color: #fbbf24; background: rgba(251,191,36,0.14); }
+    .nav-item .n-ico { font-size: 19px; }
+
+    /* MODAL & TOAST */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 440px; max-height: 82vh; overflow-y: auto;
+      background: #0f172a; border: 2px solid #f59e0b; border-radius: 16px; padding: 16px;
+    }
+    .toast {
+      position: fixed; top: 62px; left: 50%; transform: translateX(-50%);
+      background: rgba(15,23,42,0.96); border: 1.5px solid #fbbf24; color: #fef3c7;
+      padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      z-index: 200; display: none; box-shadow: 0 6px 20px rgba(0,0,0,0.7);
+    }
+
+    @media (max-width: 820px) {
+      .evo-top-grid { grid-template-columns: 1fr 1fr; }
+      .evo-stats-panel { grid-column: 1 / -1; order: 3; }
+      .evo-side-btns { grid-column: 1 / -1; flex-direction: row; justify-content: center; order: 4; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP HUD -->
+  <div class="top-bar">
+    <div class="profile-box">
+      <div class="avatar"><img id="hud-avatar" src="../assets/character/c100101.png"></div>
+      <div>
+        <div class="p-name">กัปตันโจรสลัด</div>
+        <div class="p-sub">Lv.<span id="hud-lv">1</span> • พลังรบ <span id="hud-cp">0</span></div>
+      </div>
+    </div>
+    <div class="res-group">
+      <div class="res-pill">🍖 <span id="res-stamina">120</span>/120 <span class="res-add" onclick="addRes('stamina',60)">+</span></div>
+      <div class="res-pill">🪙 <span id="res-gold">100,000</span> <span class="res-add" onclick="addRes('gold',50000)">+</span></div>
+      <div class="res-pill">💎 <span id="res-gem">3,500</span> <span class="res-add" onclick="addRes('gem',3000)">+</span></div>
+    </div>
+  </div>
+
+  <!-- MAIN STAGE -->
+  <div class="main-stage">
+    <!-- 1. LOBBY -->
+    <div id="view-lobby" class="view-box active">
+      <div class="lobby-scene">
+        <div class="side-shortcuts">
+          <div class="shortcut-col">
+            <div class="sc-btn" onclick="openMail()"><span class="ico">✉️</span>จดหมาย</div>
+            <div class="sc-btn" onclick="openQuest()"><span class="ico">📜</span>ภารกิจ</div>
+            <div class="sc-btn" onclick="openBag()"><span class="ico">🎒</span>กระเป๋า</div>
+          </div>
+          <div class="shortcut-col">
+            <div class="sc-btn" onclick="claimIdle()"><span class="ico">🎁</span>เสบียง</div>
+            <div class="sc-btn" onclick="switchTab('gacha')"><span class="ico">🔮</span>กาชา</div>
+            <div class="sc-btn" onclick="saveGame(true)"><span class="ico">💾</span>บันทึก</div>
+          </div>
+        </div>
+        <div class="deck-crew" id="deck-crew"></div>
+        <div class="rooms-panel">
+          <div class="rooms-title">
+            <span>⛵ ห้องบนเรือโจรสลัด (กดเพื่อรับทรัพยากร)</span>
+            <span style="color:#93c5fd;">แตะตัวละครเพื่ออัปเกรด/วิวัฒนาการ</span>
+          </div>
+          <div class="rooms-grid" id="rooms-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. CHARACTERS & EVOLUTION (PLAY_OFFLINE UI) -->
+    <div id="view-chars" class="view-box">
+      <div class="evo-shell" id="evo-shell"></div>
+    </div>
+
+    <!-- 3. ADVENTURE -->
+    <div id="view-adventure" class="view-box pad-view">
+      <div class="sec-header">
+        <div class="sec-title">🗺️ ผจญภัย & ดันเจี้ยน</div>
+        <div style="font-size:12px; color:#fbbf24;">ด่านปัจจุบัน: <span id="stage-num">1-1</span></div>
+      </div>
+      <div class="mode-grid" id="mode-grid"></div>
+    </div>
+
+    <!-- 4. GACHA -->
+    <div id="view-gacha" class="view-box pad-view">
+      <div class="sec-header">
+        <div class="sec-title">🔮 โรงเตี๊ยมอัญเชิญ</div>
+        <div style="font-size:12px; color:#93c5fd;">ตั๋วสุ่ม: <span id="res-ticket">10</span> ใบ</div>
+      </div>
+      <div class="gacha-banner">
+        <div style="font-size:18px; font-weight:900; color:#fde68a;">🏴‍☠️ ตู้ตำนานแห่งท้องทะเล</div>
+        <div style="font-size:12px; color:#cbd5e1; margin:6px 0 14px;">สุ่มได้ตัวละครครบทั้งคลังเพื่อนำมาวิวัฒนาการ</div>
+        <div style="display:flex; justify-content:center; gap:10px;">
+          <button class="btn blue" onclick="pullGacha(1)">สุ่ม 1 ครั้ง (160 💎)</button>
+          <button class="btn" onclick="pullGacha(10)">สุ่ม 10 ครั้ง (1500 💎)</button>
+        </div>
+        <div class="gacha-results" id="gacha-results"></div>
+      </div>
+    </div>
+
+    <!-- 5. GUILD -->
+    <div id="view-guild" class="view-box pad-view">
+      <div class="sec-header"><div class="sec-title">🛡️ กองเรือพันธมิตร</div></div>
+      <div class="mode-card">
+        <h4>กลุ่มโจรสลัดหมวกฟาง (Lv.5)</h4>
+        <p style="margin:6px 0 12px;">บริจาคเบรีเพื่อเพิ่มเลเวลกองเรือและรับเพชร</p>
+        <button class="btn green" onclick="donateGuild()">บริจาค 5,000 🪙 (+200 💎)</button>
+      </div>
+    </div>
+
+    <!-- 6. SHOP -->
+    <div id="view-shop" class="view-box pad-view">
+      <div class="sec-header"><div class="sec-title">🏪 ร้านค้าเสบียง</div></div>
+      <div class="mode-grid">
+        <div class="mode-card" onclick="buyShop('exp', 2000, 500)"><h4>📘 ตำราฝึกฝน x500</h4><p>ราคา: 2,000 🪙</p></div>
+        <div class="mode-card" onclick="buyShop('stone', 5000, 50)"><h4>🔮 หินวิวัฒนาการ x50</h4><p>ราคา: 5,000 🪙</p></div>
+        <div class="mode-card" onclick="buyShop('stamina', 100, 120)"><h4>🍖 เนื้อย่างชิ้นโต +120</h4><p>ราคา: 100 💎</p></div>
+        <div class="mode-card" onclick="buyShop('gold', 150, 100000)"><h4>💰 ถุงทองคำ +100,000</h4><p>ราคา: 150 💎</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <div class="nav-item active" data-tab="lobby" onclick="switchTab('lobby')"><span class="n-ico">⛵</span>เรือหลัก</div>
+    <div class="nav-item" data-tab="chars" onclick="switchTab('chars')"><span class="n-ico">⚔️</span>ลูกเรือ</div>
+    <div class="nav-item" data-tab="adventure" onclick="switchTab('adventure')"><span class="n-ico">🗺️</span>ผจญภัย</div>
+    <div class="nav-item" data-tab="gacha" onclick="switchTab('gacha')"><span class="n-ico">🔮</span>กาชา</div>
+    <div class="nav-item" data-tab="guild" onclick="switchTab('guild')"><span class="n-ico">🛡️</span>กองเรือ</div>
+    <div class="nav-item" data-tab="shop" onclick="switchTab('shop')"><span class="n-ico">🏪</span>ร้านค้า</div>
+  </div>
+</div>
+
+<div id="drag-ghost"><img src=""></div>
+<div class="toast" id="toast"></div>
+<div class="modal-backdrop" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-card" id="modal-body"></div>
+</div>
+
+<script>
+const NAMED_ROSTER = [
+  ["c100101","ลูฟี่ (หมวกฟาง)","SSR"],["c100102","ลูฟี่ (เกียร์ 4)","SSR"],["c100103","ลูฟี่ (นิกะ)","SSR"],
+  ["c100201","โซโล (เอ็นมะ)","SSR"],["c100301","นามิ (ซุส)","SR"],["c100401","อุซป (ก็อด)","SR"],
+  ["c100501","ซันจิ (อีฟริต)","SSR"],["c100601","ช็อปเปอร์","R"],["c100701","โรบิน (ปีศาจ)","SR"],
+  ["c100801","แฟรงกี้ (โชกุน)","SR"],["c100901","บรู๊ค (โซลคิง)","SR"],["c101001","จินเบ","SSR"],
+  ["c101101","เอส (หมัดอัคคี)","SSR"],["c101201","ซาโบ้","SSR"],["c101301","ลอว์","SSR"],
+  ["c101401","คิด","SSR"],["c101501","แชงค์ส","SSR"],["c101601","หนวดขาว","SSR"],
+  ["c101701","ไคโด","SSR"],["c101801","บิ๊กมัม","SSR"],["c101901","หนวดดำ","SSR"],
+  ["c102001","มิฮอว์ค","SSR"],["c102101","แฮนค็อก","SSR"],["c102201","โดฟลามิงโก้","SSR"]
+];
+
+const EVO_TIERS = [
+  { key: "purple", label: "ม่วง", tag: "ม่วง", frameClass: "" },
+  { key: "purple1", label: "ม่วง+1", tag: "+1", frameClass: "" },
+  { key: "gold", label: "ทอง", tag: "ทอง", frameClass: "tier-gold" },
+  { key: "gold1", label: "ทอง+1", tag: "ทอง+1", frameClass: "tier-gold" },
+  { key: "red", label: "แดง (ปลุกพลัง)", tag: "แดง", frameClass: "tier-red" }
+];
+
+const namedMap = Object.fromEntries(NAMED_ROSTER.map(([id, name, rarity]) => [id, { name, rarity }]));
+const manifestChars = (window.GAME_ASSETS && Array.isArray(window.GAME_ASSETS.characters))
+  ? window.GAME_ASSETS.characters.map(f => f.replace(/\.png$/i, ''))
+  : NAMED_ROSTER.map(r => r[0]);
+
+const CHARACTER_DB = manifestChars.map((id) => {
+  if (namedMap[id]) return { id, ...namedMap[id] };
+  const tierNum = parseInt(id.charAt(1), 10) || 1;
+  const rarity = tierNum >= 4 ? "SSR" : (tierNum >= 2 ? "SR" : "R");
+  return { id, name: `นักรบ #${id.toUpperCase()}`, rarity };
+});
+
+function getStageCharId(baseCharId, stageNum) {
+  const prefix = baseCharId.slice(0, 5);
+  const suffix = String(Math.max(1, stageNum)).padStart(2, "0");
+  const candidate = prefix + suffix;
+  if (manifestChars.includes(candidate)) return candidate;
+  return baseCharId;
+}
+function getStageImgSrc(u) {
+  const stageId = getStageCharId(u.charId, u.star);
+  return `../assets/character/${stageId}.png`;
+}
+function getNextStageImgSrc(u) {
+  const nextId = getStageCharId(u.charId, u.star + 1);
+  return `../assets/character/${nextId}.png`;
+}
+function getDisplayName(u) {
+  const stageId = getStageCharId(u.charId, u.star);
+  return (namedMap[stageId] || getCharInfo(u.charId)).name;
+}
+
+const SOUND_LIST = (window.GAME_ASSETS && Array.isArray(window.GAME_ASSETS.sounds)) ? window.GAME_ASSETS.sounds : [];
+function playSfx(preferredName) {
+  if (!SOUND_LIST.length) return;
+  const file = SOUND_LIST.includes(preferredName) ? preferredName : SOUND_LIST[0];
+  try { const a = new Audio(`../assets/sound/${file}`); a.volume = 0.35; a.play().catch(() => {}); } catch (e) {}
+}
+
+const ROOMS = [
+  { id: "kitchen", name: "ห้องครัว", ico: "🍖", res: "stamina", amt: 30 },
+  { id: "treasury", name: "ห้องคลังสมบัติ", ico: "🪙", res: "gold", amt: 15000 },
+  { id: "dojo", name: "ห้องฝึกซ้อม", ico: "📘", res: "exp", amt: 400 },
+  { id: "lab", name: "ห้องวิจัย", ico: "🔮", res: "stone", amt: 25 },
+  { id: "lookout", name: "หอสังเกตการณ์", ico: "💎", res: "gem", amt: 120 },
+  { id: "cabin", name: "ห้องกัปตัน", ico: "👑", res: "gold", amt: 25000 }
+];
+
+const MODES = [
+  { name: "🌊 เนื้อเรื่องหลัก", desc: "ตะลุยแกรนด์ไลน์ รับ EXP และเบรี", cost: 10, reward: { gold: 8000, exp: 300, gem: 50 } },
+  { name: "⚔️ ลานประลอง PvP", desc: "ท้าชิงอันดับเจ้าแห่งโจรสลัด", cost: 5, reward: { gem: 120, gold: 5000 } },
+  { name: "🏰 หอคอยอิมเพลดาวน์", desc: "ไต่ชั้นรับหินวิวัฒนาการจำนวนมาก", cost: 10, reward: { stone: 45, gold: 6000 } },
+  { name: "🐉 ล่าบอสสี่จักรพรรดิ", desc: "ลุ้นรับชิ้นส่วน SSR และสมบัติหายาก", cost: 15, reward: { gem: 200, exp: 600 } }
+];
+
+const DEFAULT_STATE = {
+  lv: 1, gold: 100000, gem: 3500, stamina: 120, exp: 1500, stone: 100, ticket: 10, stage: 1,
+  team: ["u1", "u2", "u3", "u4"],
+  selectedUid: "u1",
+  teamMode: false,
+  evoSlots: [null, null],
+  mails: [
+    { id: 1, title: "ของขวัญต้อนรับกัปตัน!", body: "รับเพชร 1,000 และเบรี 50,000", claimed: false, gem: 1000, gold: 50000 },
+    { id: 2, title: "เสบียงสนับสนุนกองเรือ", body: "รับหินวิวัฒนาการและตำราฝึกฝน", claimed: false, stone: 50, exp: 1000 }
+  ],
+  bag: [
+    { name: "ตำราฝึกฝน", ico: "📘", key: "exp" },
+    { name: "หินวิวัฒนาการ", ico: "🔮", key: "stone" },
+    { name: "ตั๋วอัญเชิญ", ico: "🎟️", key: "ticket" }
+  ],
+  units: [
+    { uid: "u1", charId: "c100101", lv: 15, star: 1, locked: false },
+    { uid: "u2", charId: "c100201", lv: 12, star: 1, locked: false },
+    { uid: "u3", charId: "c100501", lv: 10, star: 1, locked: false },
+    { uid: "u4", charId: "c101501", lv: 10, star: 1, locked: false },
+    { uid: "u5", charId: "c100101", lv: 1, star: 1, locked: false },
+    { uid: "u6", charId: "c100101", lv: 1, star: 1, locked: false },
+    { uid: "u7", charId: "c100201", lv: 1, star: 1, locked: false },
+    { uid: "u8", charId: "c101301", lv: 5, star: 1, locked: false }
+  ]
+};
+
+let state = loadGame();
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem("pirate_reborn_save_v2");
+    if (raw) return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+  } catch (e) {}
+  return structuredClone(DEFAULT_STATE);
+}
+function saveGame(notify = false) {
+  localStorage.setItem("pirate_reborn_save_v2", JSON.stringify(state));
+  if (notify) { playSfx("ui_select.mp3"); toast("บันทึกข้อมูลเกมเรียบร้อยแล้ว!"); }
+}
+function resetSave() {
+  localStorage.removeItem("pirate_reborn_save_v2");
+  state = structuredClone(DEFAULT_STATE);
+  renderAll();
+  toast("รีเซ็ตข้อมูลเริ่มต้นแล้ว");
+}
+function getCharInfo(charId) {
+  return CHARACTER_DB.find(c => c.id === charId) || { id: charId, name: charId, rarity: "SR" };
+}
+function getUnitStats(u, starOverride = u.star, lvOverride = u.lv) {
+  const info = getCharInfo(u.charId);
+  const mult = info.rarity === "SSR" ? 1.45 : info.rarity === "SR" ? 1.2 : 1.0;
+  const base = (lvOverride * 120 + starOverride * 680) * mult;
+  return {
+    hp: Math.floor(base * 4.2),
+    patk: Math.floor(base * 0.95),
+    pdef: Math.floor(base * 0.58),
+    matk: Math.floor(base * 0.90),
+    mdef: Math.floor(base * 0.55)
+  };
+}
+function calcPower(u) {
+  const s = getUnitStats(u);
+  return Math.floor(s.hp * 0.25 + s.patk + s.pdef + s.matk + s.mdef);
+}
+function calcTeamPower() {
+  return state.team.reduce((sum, uid) => {
+    const u = state.units.find(x => x.uid === uid);
+    return sum + (u ? calcPower(u) : 0);
+  }, 0);
+}
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.style.display = "none", 2000);
+}
+function addRes(k, v) {
+  state[k] = (state[k] || 0) + v;
+  playSfx("ui_select.mp3");
+  renderHUD();
+  saveGame();
+  toast(`ได้รับ +${v.toLocaleString()} ${k}`);
+}
+function switchTab(tab) {
+  playSfx("ui_select.mp3");
+  document.querySelectorAll(".view-box").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-" + tab).classList.add("active");
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.tab === tab));
+  renderAll();
+}
+
+function renderHUD() {
+  const leader = state.units.find(u => u.uid === state.team[0]) || state.units[0];
+  if (leader) document.getElementById("hud-avatar").src = getStageImgSrc(leader);
+  document.getElementById("hud-lv").textContent = state.lv;
+  document.getElementById("hud-cp").textContent = calcTeamPower().toLocaleString();
+  document.getElementById("res-stamina").textContent = state.stamina;
+  document.getElementById("res-gold").textContent = state.gold.toLocaleString();
+  document.getElementById("res-gem").textContent = state.gem.toLocaleString();
+  const tk = document.getElementById("res-ticket");
+  if (tk) tk.textContent = state.ticket;
+}
+
+function renderLobby() {
+  document.getElementById("deck-crew").innerHTML = state.team.map((uid, idx) => {
+    const u = state.units.find(x => x.uid === uid);
+    if (!u) return "";
+    return `<div class="crew-figure ${idx === 0 ? 'leader' : ''}" onclick="selectUnitAndGo('${u.uid}')">
+      <img src="${getStageImgSrc(u)}" onerror="this.src='../assets/character/${u.charId}.png'">
+      <div class="crew-tag">${getDisplayName(u)} Lv.${u.lv}</div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("rooms-grid").innerHTML = ROOMS.map((r, i) => `
+    <div class="room-card" onclick="collectRoom(${i})">
+      <div class="r-ico">${r.ico}</div>
+      <div class="r-name">${r.name}</div>
+      <div class="r-lv">+${r.amt} ${r.res}</div>
+    </div>
+  `).join("");
+}
+
+function collectRoom(i) {
+  const r = ROOMS[i];
+  state[r.res] = (state[r.res] || 0) + r.amt;
+  playSfx("ui_select.mp3");
+  renderHUD();
+  saveGame();
+  toast(`${r.name}: รับ +${r.amt} ${r.res}!`);
+}
+function selectUnitAndGo(uid) {
+  state.selectedUid = uid;
+  state.evoSlots = [null, null];
+  switchTab("chars");
+}
+function toggleTeamSelect() {
+  state.teamMode = !state.teamMode;
+  renderChars();
+  toast(state.teamMode ? "โหมดจัดทีม: แตะตัวละครเพื่อเข้า/ออกจากทีม (สูงสุด 4)" : "ออกจากโหมดจัดทีม");
+}
+function toggleLock(uid) {
+  const u = state.units.find(x => x.uid === uid);
+  if (!u) return;
+  u.locked = !u.locked;
+  if (u.locked) state.evoSlots = state.evoSlots.map(id => id === uid ? null : id);
+  renderChars();
+  saveGame();
+}
+
+function renderChars() {
+  const shell = document.getElementById("evo-shell");
+  let target = state.units.find(u => u.uid === state.selectedUid) || state.units[0];
+  if (!target) return;
+  state.selectedUid = target.uid;
+
+  const info = getCharInfo(target.charId);
+  const basePrefix = target.charId.slice(0, 5);
+
+  state.evoSlots = state.evoSlots.map(uid => {
+    const f = state.units.find(u => u.uid === uid);
+    return (f && !f.locked && f.uid !== target.uid && f.charId.slice(0, 5) === basePrefix) ? uid : null;
+  });
+
+  const curTier = EVO_TIERS[Math.min(target.star - 1, EVO_TIERS.length - 1)];
+  const nextTier = EVO_TIERS[Math.min(target.star, EVO_TIERS.length - 1)];
+  const curName = getDisplayName(target);
+  const nextStageId = getStageCharId(target.charId, target.star + 1);
+  const nextName = (namedMap[nextStageId] || info).name;
+
+  const curStats = getUnitStats(target, target.star, target.lv);
+  const nextStats = getUnitStats(target, target.star + 1, target.lv + 5);
+
+  const goldCost = target.lv * 500;
+  const expCost = target.lv * 50;
+  const evoGoldCost = target.star * 10000;
+  const evoStoneCost = 20;
+  const readyEvo = state.evoSlots[0] && state.evoSlots[1] && state.stone >= evoStoneCost && state.gold >= evoGoldCost;
+
+  const statRows = [
+    { ico: "❤️", bg: "#22c55e", lbl: "พลังชีวิต", cur: curStats.hp, next: nextStats.hp },
+    { ico: "⚔️", bg: "#ef4444", lbl: "โจมตีกายภาพ", cur: curStats.patk, next: nextStats.patk },
+    { ico: "🛡️", bg: "#3b82f6", lbl: "ป้องกันกายภาพ", cur: curStats.pdef, next: nextStats.pdef },
+    { ico: "🔥", bg: "#a855f7", lbl: "โจมตีเวท", cur: curStats.matk, next: nextStats.matk },
+    { ico: "💠", bg: "#06b6d4", lbl: "ป้องกันเวท", cur: curStats.mdef, next: nextStats.mdef }
+  ];
+
+  shell.innerHTML = `
+    <div class="evo-topbar">
+      <div class="evo-title">⚔️ วิวัฒนาการ & เลื่อนขั้นลูกเรือ (${state.units.length} ตัว)</div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn blue" onclick="toggleTeamSelect()">${state.teamMode ? "✓ กำลังจัดทีมหลัก" : "จัดทีมหลัก"}</button>
+        <button class="btn gray" onclick="resetSave()">รีเซ็ต</button>
+      </div>
+    </div>
+
+    <div class="evo-top-grid">
+      <div class="evo-card-frame">
+        <div class="evo-card-inner ${curTier.frameClass}">
+          <div class="evo-tier-badge">${curTier.tag}</div>
+          <button class="evo-lock-btn" onclick="toggleLock('${target.uid}')">${target.locked ? "🔒" : "🔓"}</button>
+          <img src="${getStageImgSrc(target)}" onerror="this.src='../assets/character/${target.charId}.png'">
+          <div class="evo-stars">${"★".repeat(target.star)}</div>
+          <div class="evo-nameplate">${curName} Lv.${target.lv}</div>
+          <div class="evo-emblem">🏴‍☠️</div>
+        </div>
+      </div>
+
+      <div class="evo-stats-panel">
+        <div class="evo-stats-ribbon">ระดับขั้น: ${curTier.label} ➔ ${nextTier.label}</div>
+        ${statRows.map(r => {
+          const diff = r.next - r.cur;
+          const pct = Math.min(82, Math.max(28, Math.round((r.cur / r.next) * 80)));
+          return `<div class="evo-stat-row">
+            <div class="evo-stat-ico" style="background:${r.bg};">${r.ico}</div>
+            <div class="evo-stat-lbl">${r.lbl}</div>
+            <div class="evo-stat-bar-wrap">
+              <div class="evo-stat-val">${r.cur.toLocaleString()} <span class="bonus">+${diff.toLocaleString()}</span></div>
+              <div class="evo-bar-track">
+                <div style="width:${pct}%; background:${r.bg}; height:100%;"></div>
+                <div style="width:${100 - pct}%; background:#bef264; height:100%; opacity:0.8;"></div>
+              </div>
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+
+      <div class="evo-card-frame next-card">
+        <div class="evo-card-inner ${nextTier.frameClass}">
+          <div class="evo-tier-badge">${nextTier.tag}</div>
+          <img src="${getNextStageImgSrc(target)}" onerror="this.src='${getStageImgSrc(target)}'">
+          <div class="evo-stars">${"★".repeat(target.star + 1)}</div>
+          <div class="evo-nameplate">${nextName} Lv.${target.lv + 5}</div>
+          <div class="evo-emblem">👑</div>
+        </div>
+      </div>
+
+      <div class="evo-side-btns">
+        <button class="evo-sky-btn" onclick="levelUpUnit()">
+          <span class="ico">⬆️</span>
+          <span>อัปเลเวล</span>
+        </button>
+        <button class="evo-sky-btn" ${readyEvo ? "" : "disabled"} onclick="evolveUnit()">
+          <span class="ico">✨</span>
+          <span>วิวัฒนาการ</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="evo-cost-ribbon">
+      <div class="evo-cost-left">
+        <span>อัปเลเวล: ${goldCost.toLocaleString()} 🪙 + ${expCost} 📘</span>
+        <span style="margin-left:10px;">| วิวัฒนาการ: ${evoGoldCost.toLocaleString()} 🪙 + ${evoStoneCost} 🔮</span>
+      </div>
+      <div style="font-size:12px; font-weight:900; color:#451a03;">คลัง: 📘 ${state.exp} • 🔮 ${state.stone}</div>
+    </div>
+
+    <div class="evo-mats-box">
+      <div style="min-width:135px; color:#5b3b18; font-weight:900; font-size:12px;">
+        วัตถุดิบวิวัฒนาการ:<br>
+        <span style="font-weight:700; color:#78350f;">กดค้างการ์ดด้านล่าง<br>แล้วลากลงช่อง (2 ตัว)</span>
+      </div>
+      ${[0, 1].map(idx => {
+        const fUid = state.evoSlots[idx];
+        const fUnit = state.units.find(u => u.uid === fUid);
+        if (fUnit) {
+          return `<div class="evo-slot" data-slot="${idx}">
+            <button class="evo-slot-remove" onclick="clearEvoSlot(${idx})">✕</button>
+            <img src="${getStageImgSrc(fUnit)}" onerror="this.src='../assets/character/${fUnit.charId}.png'">
+            <div class="evo-slot-lbl">Lv.${fUnit.lv} ★${fUnit.star}</div>
+          </div>`;
+        }
+        return `<div class="evo-slot empty-pick" data-slot="${idx}" onclick="autoFillEvoSlot(${idx})">+</div>`;
+      }).join("")}
+    </div>
+
+    <div class="evo-roster-bar">
+      <div style="font-size:11px; color:#fde68a; font-weight:800; margin-bottom:4px;">
+        💡 แตะการ์ดเพื่อเลือกตัวหลัก • เลื่อนซ้าย-ขวาได้ตามปกติ • <b>กดค้าง 0.25 วิ แล้วลาก</b> ตัวซ้ำลงช่องวัตถุดิบด้านบน
+      </div>
+      <div class="evo-scroll-strip" id="char-grid">
+        ${state.units.map(u => {
+          const c = getCharInfo(u.charId);
+          const isMain = u.uid === target.uid;
+          const inTeam = state.team.includes(u.uid);
+          const isUsed = state.evoSlots.includes(u.uid);
+          return `<div class="evo-drag-card rarity-${c.rarity} ${isMain ? 'is-main' : ''} ${inTeam ? 'in-team' : ''} ${isUsed ? 'is-used' : ''} ${u.locked ? 'is-locked' : ''}" data-uid="${u.uid}">
+            ${isUsed ? '<div class="evo-drag-badge">วัตถุดิบ</div>' : ''}
+            <img src="${getStageImgSrc(u)}" onerror="this.src='../assets/character/${u.charId}.png'">
+            <div style="font-size:11px; font-weight:800; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${getDisplayName(u)}</div>
+            <div style="font-size:10px; color:#fbbf24;">Lv.${u.lv} ${"★".repeat(u.star)}</div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>
+  `;
+
+  bindCardInteractions();
+}
+
+function clearEvoSlot(idx) {
+  state.evoSlots[idx] = null;
+  renderChars();
+}
+function autoFillEvoSlot(idx) {
+  const target = state.units.find(u => u.uid === state.selectedUid);
+  if (!target) return;
+  const basePrefix = target.charId.slice(0, 5);
+  const candidate = state.units.find(u =>
+    u.uid !== target.uid &&
+    !u.locked &&
+    u.charId.slice(0, 5) === basePrefix &&
+    !state.evoSlots.includes(u.uid)
+  );
+  if (!candidate) return toast("ไม่มีตัวละครซ้ำที่ว่างอยู่ (กดสุ่มกาชาเพิ่มได้)");
+  assignEvoMaterial(idx, candidate.uid);
+}
+
+function levelUpUnit() {
+  const u = state.units.find(x => x.uid === state.selectedUid);
+  if (!u) return;
+  const goldCost = u.lv * 500;
+  const expCost = u.lv * 50;
+  if (state.gold < goldCost || state.exp < expCost) return toast("เบรีหรือตำราฝึกฝนไม่เพียงพอ!");
+  state.gold -= goldCost;
+  state.exp -= expCost;
+  u.lv += 1;
+  playSfx("ui_select.mp3");
+  renderHUD();
+  renderChars();
+  saveGame();
+  toast(`อัปเลเวลสำเร็จ! Lv.${u.lv}`);
+}
+
+function evolveUnit() {
+  const u = state.units.find(x => x.uid === state.selectedUid);
+  const evoGoldCost = u.star * 10000;
+  if (!u || !state.evoSlots[0] || !state.evoSlots[1]) return toast("กรุณาลากตัวละครซ้ำใส่ให้ครบ 2 ช่อง");
+  if (state.stone < 20 || state.gold < evoGoldCost) return toast("เบรีหรือหินวิวัฒนาการไม่เพียงพอ!");
+
+  const consume = new Set(state.evoSlots);
+  state.units = state.units.filter(x => !consume.has(x.uid));
+  state.team = state.team.filter(id => !consume.has(id));
+  state.stone -= 20;
+  state.gold -= evoGoldCost;
+  u.star += 1;
+  u.lv += 5;
+  state.evoSlots = [null, null];
+  playSfx("ui_select.mp3");
+  renderAll();
+  saveGame();
+  toast(`วิวัฒนาการสำเร็จ! เลื่อนขั้นเป็น ${getDisplayName(u)} (${u.star} ดาว)`);
+}
+
+function bindCardInteractions() {
+  const cards = document.querySelectorAll(".evo-drag-card");
+  const ghost = document.getElementById("drag-ghost");
+  const ghostImg = ghost.querySelector("img");
+
+  cards.forEach(card => {
+    const uid = card.dataset.uid;
+    let timer = null, dragging = false, startX = 0, startY = 0;
+
+    card.addEventListener("pointerdown", e => {
+      startX = e.clientX;
+      startY = e.clientY;
+      dragging = false;
+      timer = setTimeout(() => {
+        const u = state.units.find(x => x.uid === uid);
+        if (!u) return;
+        dragging = true;
+        ghostImg.src = getStageImgSrc(u);
+        ghost.style.left = e.clientX + "px";
+        ghost.style.top = e.clientY + "px";
+        ghost.style.display = "block";
+        document.querySelectorAll(".evo-slot").forEach(s => s.classList.add("drop-target"));
+        if (navigator.vibrate) navigator.vibrate(25);
+      }, 240);
+    });
+
+    card.addEventListener("pointermove", e => {
+      if (!dragging) {
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) clearTimeout(timer);
+        return;
+      }
+      e.preventDefault();
+      ghost.style.left = e.clientX + "px";
+      ghost.style.top = e.clientY + "px";
+      document.querySelectorAll(".evo-slot").forEach(slot => {
+        const r = slot.getBoundingClientRect();
+        const over = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        slot.classList.toggle("drop-hover", over);
+      });
+    });
+
+    const endGesture = e => {
+      clearTimeout(timer);
+      if (dragging) {
+        dragging = false;
+        ghost.style.display = "none";
+        document.querySelectorAll(".evo-slot").forEach(slot => {
+          const r = slot.getBoundingClientRect();
+          const over = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+          slot.classList.remove("drop-target", "drop-hover");
+          if (over) assignEvoMaterial(Number(slot.dataset.slot), uid);
+        });
+      } else if (Math.hypot(e.clientX - startX, e.clientY - startY) < 10) {
+        onCardTap(uid);
+      }
+    };
+
+    card.addEventListener("pointerup", endGesture);
+    card.addEventListener("pointercancel", () => {
+      clearTimeout(timer);
+      dragging = false;
+      ghost.style.display = "none";
+      document.querySelectorAll(".evo-slot").forEach(s => s.classList.remove("drop-target", "drop-hover"));
+    });
+  });
+}
+
+function assignEvoMaterial(slotIdx, matUid) {
+  const target = state.units.find(u => u.uid === state.selectedUid);
+  const mat = state.units.find(u => u.uid === matUid);
+  if (!target || !mat) return;
+  if (mat.locked) return toast("ตัวละครนี้ถูกล็อกอยู่");
+  if (mat.uid === target.uid) return toast("ไม่สามารถใช้ตัวหลักเป็นวัตถุดิบได้");
+  if (mat.charId.slice(0, 5) !== target.charId.slice(0, 5)) return toast("ต้องใช้ตัวละครสายเดียวกันเท่านั้น!");
+  if (state.evoSlots.includes(matUid)) return toast("ตัวละครนี้อยู่ในช่องวัตถุดิบแล้ว");
+  state.evoSlots[slotIdx] = matUid;
+  playSfx("ui_select.mp3");
+  renderChars();
+  toast("ใส่วัตถุดิบวิวัฒนาการแล้ว!");
+}
+
+function onCardTap(uid) {
+  playSfx("ui_select.mp3");
+  if (state.teamMode) {
+    if (state.team.includes(uid)) {
+      if (state.team.length <= 1) return toast("ต้องมีตัวละครในทีมอย่างน้อย 1 ตัว");
+      state.team = state.team.filter(id => id !== uid);
+    } else {
+      if (state.team.length >= 4) return toast("ทีมหลักเต็มแล้ว (สูงสุด 4 ตัว)");
+      state.team.push(uid);
+    }
+    renderHUD();
+    renderChars();
+    saveGame();
+  } else {
+    state.selectedUid = uid;
+    state.evoSlots = [null, null];
+    renderChars();
+  }
+}
+
+function renderAdventure() {
+  document.getElementById("stage-num").textContent = `1-${state.stage}`;
+  document.getElementById("mode-grid").innerHTML = MODES.map((m, i) => `
+    <div class="mode-card" onclick="playMode(${i})">
+      <h4>${m.name}</h4>
+      <p>${m.desc}</p>
+      <div style="margin-top:8px; font-size:11px; color:#38bdf8; font-weight:700;">ใช้เนื้อ: ${m.cost} 🍖</div>
+    </div>
+  `).join("");
+}
+function playMode(i) {
+  const m = MODES[i];
+  if (state.stamina < m.cost) return toast("เนื้อย่างไม่พอ!");
+  state.stamina -= m.cost;
+  Object.entries(m.reward).forEach(([k, v]) => state[k] = (state[k] || 0) + v);
+  if (i === 0) { state.stage += 1; state.lv += 1; }
+  playSfx("ui_select.mp3");
+  renderAll();
+  saveGame();
+  toast(`ชนะด่าน ${m.name}! รับรางวัลเรียบร้อย`);
+}
+function pullGacha(times) {
+  const cost = times === 10 ? 1500 : 160;
+  if (state.gem < cost) return toast("เพชรไม่เพียงพอ!");
+  state.gem -= cost;
+  playSfx("ui_select.mp3");
+  const pulled = [];
+  for (let i = 0; i < times; i++) {
+    const pick = CHARACTER_DB[Math.floor(Math.random() * CHARACTER_DB.length)];
+    const uid = "u" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+    state.units.unshift({ uid, charId: pick.id, lv: 1, star: 1, locked: false });
+    pulled.push(pick);
+  }
+  renderHUD();
+  saveGame();
+  document.getElementById("gacha-results").innerHTML = pulled.map(c => `
+    <div class="evo-drag-card rarity-${c.rarity}" style="width:auto; flex:none;">
+      <img src="../assets/character/${c.id}.png">
+      <div style="font-size:10px; font-weight:800; margin-top:3px;">${c.name}</div>
+    </div>
+  `).join("");
+  toast(`อัญเชิญสำเร็จ ${times} ครั้ง!`);
+}
+function donateGuild() {
+  if (state.gold < 5000) return toast("เบรีไม่พอ!");
+  state.gold -= 5000; state.gem += 200;
+  playSfx("ui_select.mp3"); renderHUD(); saveGame();
+  toast("บริจาคกองเรือสำเร็จ! รับ +200 💎");
+}
+function buyShop(key, cost, amt) {
+  const currency = (key === "stamina" || key === "gold") ? "gem" : "gold";
+  if (state[currency] < cost) return toast("ทรัพยากรไม่เพียงพอ!");
+  state[currency] -= cost; state[key] += amt;
+  playSfx("ui_select.mp3"); renderHUD(); saveGame();
+  toast(`ซื้อสำเร็จ! ได้รับ +${amt.toLocaleString()}`);
+}
+function claimIdle() {
+  state.gold += 10000; state.exp += 250;
+  playSfx("ui_select.mp3"); renderHUD(); saveGame();
+  toast("รับเสบียงเดินเรือ +10,000 🪙 และ +250 📘");
+}
+function openMail() {
+  const body = document.getElementById("modal-body");
+  body.innerHTML = `<h3 style="color:#fbbf24; margin-bottom:10px;">✉️ กล่องจดหมาย</h3>` +
+    state.mails.map((m, idx) => `
+      <div style="background:#1e293b; padding:10px; border-radius:10px; margin-bottom:8px;">
+        <div style="font-weight:800; font-size:13px;">${m.title}</div>
+        <div style="font-size:11px; color:#cbd5e1; margin:4px 0 8px;">${m.body}</div>
+        <button class="btn ${m.claimed ? 'gray' : 'green'}" ${m.claimed ? 'disabled' : ''} onclick="claimMail(${idx})">
+          ${m.claimed ? 'รับแล้ว' : 'รับของรางวัล'}
+        </button>
+      </div>
+    `).join("") + `<button class="btn gray" style="width:100%;" onclick="closeModal()">ปิด</button>`;
+  document.getElementById("modal").classList.add("show");
+}
+function claimMail(idx) {
+  const m = state.mails[idx];
+  if (!m || m.claimed) return;
+  m.claimed = true;
+  if (m.gem) state.gem += m.gem;
+  if (m.gold) state.gold += m.gold;
+  if (m.stone) state.stone += m.stone;
+  if (m.exp) state.exp += m.exp;
+  renderHUD(); saveGame(); openMail(); toast("รับของรางวัลแล้ว!");
+}
+function openQuest() {
+  document.getElementById("modal-body").innerHTML = `
+    <h3 style="color:#fbbf24; margin-bottom:10px;">📜 ภารกิจประจำวัน</h3>
+    <div style="background:#1e293b; padding:10px; border-radius:10px; margin-bottom:10px;">
+      <div style="font-size:13px; font-weight:700;">ล็อกอินเข้าสู่โลกโจรสลัด</div>
+      <div style="font-size:11px; color:#94a3b8; margin:4px 0 8px;">รางวัล: 300 💎</div>
+      <button class="btn green" onclick="addRes('gem',300); closeModal();">รับรางวัล</button>
+    </div>
+    <button class="btn gray" style="width:100%;" onclick="closeModal()">ปิด</button>`;
+  document.getElementById("modal").classList.add("show");
+}
+function openBag() {
+  document.getElementById("modal-body").innerHTML = `
+    <h3 style="color:#fbbf24; margin-bottom:10px;">🎒 กระเป๋าสัมภาระ</h3>
+    <div class="mode-grid" style="margin-bottom:10px;">
+      ${state.bag.map(b => `<div class="mode-card"><div style="font-size:22px;">${b.ico}</div><h4>${b.name}</h4><p>มีอยู่: ${state[b.key] || 0}</p></div>`).join("")}
+    </div>
+    <button class="btn gray" style="width:100%;" onclick="closeModal()">ปิด</button>`;
+  document.getElementById("modal").classList.add("show");
+}
+function closeModal() { document.getElementById("modal").classList.remove("show"); }
+
+function renderAll() {
+  renderHUD();
+  renderLobby();
+  renderChars();
+  renderAdventure();
+}
+renderAll();
+</script>
+</body>
+</html>
