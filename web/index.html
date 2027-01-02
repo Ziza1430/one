@@ -1157,5 +1157,35 @@ function renderAll() {
 }
 renderAll();
 </script>
+<style>
+#title{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(#38bdf8,#0c4a6e);transition:opacity .4s}
+#title h1{font-size:clamp(32px,7vw,64px);color:#fde68a;-webkit-text-stroke:2px #7c2d12;text-shadow:0 6px 0 #7c2d12}
+#title .load{width:min(320px,70vw);height:14px;border:2px solid #fff;border-radius:9px;overflow:hidden}
+#title .load i{display:block;height:100%;background:#fbbf24;animation:ld 1.2s ease-out forwards}
+@keyframes ld{from{width:0}to{width:100%}}
+.lobby-scene{background:radial-gradient(circle at 78% 14%,#fef9c3 0 30px,#fde68a66 45px,transparent 90px),linear-gradient(#7dd3fc 0,#bae6fd 40%,#0ea5e9 41%,#0369a1 100%)!important;isolation:isolate}
+.lobby-scene::before,.lobby-scene::after{content:"";position:absolute;left:-10%;right:-10%;z-index:-1;height:34px;top:44%;opacity:.55;background:radial-gradient(ellipse at 50% 100%,#fff 38%,transparent 40%) 0 0/70px 34px;animation:wave 5s linear infinite}
+.lobby-scene::after{top:60%;opacity:.3;animation-duration:8s;animation-direction:reverse}
+@keyframes wave{to{transform:translateX(70px)}}
+.crew-figure{animation:bob 2.6s ease-in-out infinite}.crew-figure:nth-child(even){animation-delay:-1.3s}
+@keyframes bob{50%{transform:translateY(-9px)}}
+.sc-btn{border-radius:50%!important;background:linear-gradient(#7dd3fc,#0369a1)!important;border:3px solid #fff!important;text-shadow:0 1px 2px #000}
+.btn,.sc-btn,.room-card,.nav-item{transition:transform .12s}
+:is(.btn,.sc-btn,.room-card,.nav-item):active{transform:scale(.9)}
+.view-box.active{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:scale(.97)}}
+.spark{position:fixed;width:8px;height:8px;border-radius:50%;background:#fde047;pointer-events:none;z-index:998}
+#full{position:fixed;right:6px;bottom:78px;z-index:50;width:36px;height:36px;border-radius:50%;border:2px solid #fff;background:#0369a1;color:#fff;font-size:17px}
+</style>
+<div id="title"><h1>⚓ PIRATE REBORN</h1><div class="load"><i></i></div><b id="tap">กำลังโหลด…</b></div>
+<button id="full" title="เต็มจอ">⛶</button>
+<script>
+(()=>{
+const t=document.getElementById("title"),tap=document.getElementById("tap");
+setTimeout(()=>{tap.textContent="แตะเพื่อเริ่มเกม";t.onclick=()=>{t.style.opacity=0;setTimeout(()=>t.remove(),400)}},1250);
+document.getElementById("full").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+addEventListener("pointerdown",e=>{for(let i=0;i<7;i++){const s=document.createElement("i");s.className="spark";s.style.left=e.clientX+"px";s.style.top=e.clientY+"px";document.body.appendChild(s);
+  const a=i/7*6.28;s.animate([{transform:"none",opacity:1},{transform:`translate(${Math.cos(a)*34}px,${Math.sin(a)*34}px) scale(0)`,opacity:0}],{duration:420}).onfinish=()=>s.remove()}});
+})();
+</script>
 </body>
 </html>
